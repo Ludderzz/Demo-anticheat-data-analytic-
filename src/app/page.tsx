@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap, Globe2, Gavel } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ProdProvider } from '@/engine/providers/prodProvider';
@@ -11,20 +11,36 @@ import { DemoTelemetrySession } from '@/engine/providers/demoProvider';
 export default function DashboardPage() {
   const [sessions, setSessions] = useState<DemoTelemetrySession[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Hypixel stats state matching exact API keys
+  const [hypixelCounts, setHypixelCounts] = useState<any>(null);
+  const [punishmentStats, setPunishmentStats] = useState<any>(null);
 
   useEffect(() => {
-    async function loadSessions() {
+    async function loadData() {
       try {
         const provider = new ProdProvider();
         const data = await provider.getSessions();
         setSessions(data);
+
+        const countsRes = await fetch('/api/v2/counts');
+        const countsJson = await countsRes.json();
+        if (countsJson.success) {
+          setHypixelCounts(countsJson.data);
+        }
+
+        const punishRes = await fetch('/api/v2/punishmentstats');
+        const punishJson = await punishRes.json();
+        if (punishJson.success) {
+          setPunishmentStats(punishJson);
+        }
       } catch (err) {
-        console.error('Failed to load production telemetry sessions:', err);
+        console.error('Failed to load dashboard data sources:', err);
       } finally {
         setLoading(false);
       }
     }
-    loadSessions();
+    loadData();
   }, []);
 
   const flaggedCount = sessions.filter(s => s.status === 'flagged' || s.status === 'high_anomaly').length;
@@ -40,6 +56,77 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 py-10">
+      {/* Hypixel Public Network Live Bar & Granular Stats */}
+      {hypixelCounts && (
+        <Card className="border-cyan-500/20 bg-darkBg/60 backdrop-blur-sm p-5 space-y-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 font-mono text-xs border-b border-gray-800 pb-3">
+            <div className="flex items-center gap-2 text-cyan-400 font-bold">
+              <Globe2 className="w-4 h-4 animate-pulse" />
+              <span>HYPIXEL LIVE TELEMETRY BRIDGE</span>
+            </div>
+            <div>
+              <span className="text-gray-500">ONLINE PLAYERS:</span>{' '}
+              <span className="text-white font-bold text-sm">
+                {hypixelCounts.playerCount?.toLocaleString() || 'N/A'}
+              </span>
+            </div>
+          </div>
+
+          {/* Punishment Breakdown Grid matching exact API fields */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            {/* Watchdog Stats */}
+            <div className="bg-darkBg/80 border border-cardBorder p-3 rounded-lg space-y-2">
+              <div className="flex items-center gap-2 text-cyan-400 font-mono text-xs font-bold">
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>WATCHDOG BAN TRACKER</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 text-center font-mono">
+                <div className="bg-cardBorder/40 p-2 rounded">
+                  <span className="text-[9px] text-gray-400 uppercase block">Last Min</span>
+                  <span className="text-xs font-bold text-dangerRed">
+                    {punishmentStats?.watchdog_lastMinute?.toLocaleString() || 0}
+                  </span>
+                </div>
+                <div className="bg-cardBorder/40 p-2 rounded">
+                  <span className="text-[9px] text-gray-400 uppercase block">Rolling Daily</span>
+                  <span className="text-xs font-bold text-dangerRed">
+                    {punishmentStats?.watchdog_rollingDaily?.toLocaleString() || 0}
+                  </span>
+                </div>
+                <div className="bg-cardBorder/40 p-2 rounded">
+                  <span className="text-[9px] text-gray-400 uppercase block">All Time</span>
+                  <span className="text-xs font-bold text-white">
+                    {punishmentStats?.watchdog_total?.toLocaleString() || 0}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Staff Ban Stats */}
+            <div className="bg-darkBg/80 border border-cardBorder p-3 rounded-lg space-y-2">
+              <div className="flex items-center gap-2 text-warningYellow font-mono text-xs font-bold">
+                <Gavel className="w-3.5 h-3.5" />
+                <span>STAFF BAN TRACKER</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 text-center font-mono">
+                <div className="bg-cardBorder/40 p-2 rounded">
+                  <span className="text-[9px] text-gray-400 uppercase block">Rolling Daily</span>
+                  <span className="text-xs font-bold text-warningYellow">
+                    {punishmentStats?.staff_rollingDaily?.toLocaleString() || 0}
+                  </span>
+                </div>
+                <div className="bg-cardBorder/40 p-2 rounded">
+                  <span className="text-[9px] text-gray-400 uppercase block">All Time</span>
+                  <span className="text-xs font-bold text-white">
+                    {punishmentStats?.staff_total?.toLocaleString() || 0}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
       {/* Hero Banner */}
       <Card className="border-accentCyan/30 relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-accentCyan/5 rounded-full blur-3xl pointer-events-none" />
