@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Analytics } from "@vercel/analytics/react";
+import { Analytics } from '@vercel/analytics/next';
 import Link from 'next/link';
 import { Shield, Search, Activity, BookOpen } from 'lucide-react';
 import './globals.css';
