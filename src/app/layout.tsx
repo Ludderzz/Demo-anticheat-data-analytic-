@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from "@vercel/analytics/react";
 import Link from 'next/link';
 import { Shield, Search, Activity, BookOpen } from 'lucide-react';
 import './globals.css';
@@ -45,6 +46,9 @@ export default function RootLayout({
         <main className="px-4 pb-16">
           {children}
         </main>
+        
+        {/* Vercel Analytics Injection */}
+        <Analytics />
       </body>
     </html>
   );
