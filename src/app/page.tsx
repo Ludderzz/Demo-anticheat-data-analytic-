@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap, Globe2, Gavel, Cpu, Database, Info } from 'lucide-react';
+import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap, Globe2, Gavel, Cpu, Database, Info, Target, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ProdProvider } from '@/engine/providers/prodProvider';
@@ -60,6 +60,52 @@ export default function DashboardPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-8 py-10">
       
+      {/* WHY I BUILT THIS SECTION */}
+      <Card className="border-cyan-500/30 bg-darkBg/90 p-6 space-y-4 relative overflow-hidden">
+        <div className="absolute right-0 bottom-0 translate-x-6 translate-y-6 w-48 h-48 bg-cyan-500/5 rounded-full blur-2xl pointer-events-none" />
+        <div className="flex items-center gap-3 border-b border-gray-800 pb-4">
+          <div className="p-2 bg-cyan-500/10 rounded-lg text-cyan-400">
+            <Target className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-white font-mono font-bold text-sm">PURPOSE & OBJECTIVE</h2>
+            <p className="text-xs text-gray-400 font-mono">Why Project Argus was engineered for the Hypixel application</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+          <div className="bg-darkBg/60 border border-cardBorder p-4 rounded-lg space-y-2">
+            <div className="text-cyan-400 font-bold flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              HANDS-ON LEARNING
+            </div>
+            <p className="text-gray-400 leading-relaxed text-[11px]">
+              Built to master advanced NMS packet inspection, real-time Netty channel manipulation, and low-latency heuristic scoring architectures under realistic server loads.
+            </p>
+          </div>
+
+          <div className="bg-darkBg/60 border border-cardBorder p-4 rounded-lg space-y-2">
+            <div className="text-safeGreen font-bold flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              STRENGTHENING HYPIXEL APPLICATION
+            </div>
+            <p className="text-gray-400 leading-relaxed text-[11px]">
+              Created to demonstrate direct technical capability and execution for engineering roles at Hypixel, showcasing a fully interactive demonstration sandbox.
+            </p>
+          </div>
+
+          <div className="bg-darkBg/60 border border-cardBorder p-4 rounded-lg space-y-2">
+            <div className="text-warningYellow font-bold flex items-center gap-1.5">
+              <Gavel className="w-3.5 h-3.5" />
+              ANTI-CHEAT & MODERATION
+            </div>
+            <p className="text-gray-400 leading-relaxed text-[11px]">
+              Designed specifically to back data-driven anti-cheat development and modern moderation workflows, ensuring scalable telemetry tracking for staff teams.
+            </p>
+          </div>
+        </div>
+      </Card>
+
       {/* ARCHITECTURE & MODE DOCUMENTATION BANNER */}
       <Card className="border-accentCyan/40 bg-darkBg/90 p-6 space-y-4">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-gray-800 pb-4">
@@ -69,7 +115,7 @@ export default function DashboardPage() {
             </div>
             <div>
               <h2 className="text-white font-mono font-bold text-sm">RUNTIME MODE & ARCHITECTURE</h2>
-              <p className="text-xs text-gray-400 font-mono">Current Engine State: <span className={isLiveMode ? "text-safeGreen font-bold" : "text-warningYellow font-bold"}>{isLiveMode ? "LIVE BACKEND" : "DEMO SANDBOX"}</span></p>
+              <p className="text-xs text-gray-400 font-mono">Current Engine State: <span className={isLiveMode ? "text-safeGreen font-bold" : "text-warningYellow font-bold"}>{isLiveMode ? "LIVE BACKEND" : "HYPIXEL DEMO SANDBOX"}</span></p>
             </div>
           </div>
           
@@ -82,10 +128,10 @@ export default function DashboardPage() {
           <div className="bg-darkBg/60 border border-cardBorder p-4 rounded-lg space-y-2">
             <div className="text-warningYellow font-bold flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-warningYellow animate-pulse" />
-              DEMO MODE (CURRENT)
+              HYPIXEL DEMO MODE (CURRENT)
             </div>
             <p className="text-gray-400 leading-relaxed text-[11px]">
-              Right now, this view pulls mock data via <code className="text-cyan-400">DemoProvider</code>. It generates sample movement packets, reach flags, and spikes so you can click around, test filters, and check out the UI without needing a live Minecraft server hooked up.
+              Right now, this view pulls mock data via <code className="text-cyan-400">DemoProvider</code>. It generates sample movement packets, reach flags, and spikes so you can click around, test filters, and check out the UI without needing a live server hooked up.
             </p>
           </div>
 
