@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, ShieldAlert, CheckCircle2, AlertTriangle, User, Activity, HelpCircle } from 'lucide-react';
+import { Search, ShieldAlert, CheckCircle2, AlertTriangle, User, Activity, HelpCircle, Database, Filter } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ProdProvider } from '@/engine/providers/prodProvider';
@@ -12,13 +12,19 @@ import ExplainModal from '@/components/explanations/ExplainModal';
 
 function InvestigationContent() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('search') || 'VelocityHack_99';
+  const initialQuery = searchParams.get('search') || '';
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [selectedSession, setSelectedSession] = useState<(PlayerSession & { overallScore: number; status: string; breakdown: any }) | null>(null);
   const [riskSignals, setRiskSignals] = useState<RiskSignal[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  // Database Explorer States & Risk Filtering State
+  const [dbSessions, setDbSessions] = useState<(PlayerSession & { evaluatedScore?: number; evaluatedStatus?: string })[]>([]);
+  const [showDbList, setShowDbList] = useState(true);
+  const [dbLoading, setDbLoading] = useState(true);
+  const [selectedRiskFilter, setSelectedRiskFilter] = useState<'all' | 'high' | 'mid' | 'low' | 'none'>('all');
 
   // Modal State for Explanations
   const [modalOpen, setModalOpen] = useState(false);
@@ -28,13 +34,60 @@ function InvestigationContent() {
   const provider = new ProdProvider();
   const detectionEngine = new DetectionEngine();
 
+  // Load and sort all sessions by risk category upon initial mount
+  useEffect(() => {
+    const loadInitialSessions = async () => {
+      setDbLoading(true);
+      try {
+        const allSessions = await provider.getSessions();
+        
+        // Evaluate scores for sorting purposes
+        const evaluated = allSessions.map((session) => {
+          const evalResult = detectionEngine.evaluateSession(session);
+          return {
+            ...session,
+            evaluatedScore: evalResult.overallScore,
+            evaluatedStatus: evalResult.status
+          };
+        });
+
+        // Sort order: High Risk (flagged / high_anomaly or score > 70), Mid Risk (suspicious or 40-70), Low Risk (safe with low score), No Risk (0 or normal)
+        const getRiskRank = (status: string, score: number = 0) => {
+          if (status === 'flagged' || status === 'high_anomaly' || score > 70) return 1; // High Risk
+          if (status === 'suspicious' || (score > 30 && score <= 70)) return 2; // Mid Risk
+          if (score > 0 && score <= 30) return 3; // Low Risk
+          return 4; // No Risk
+        };
+
+        evaluated.sort((a, b) => {
+          const rankA = getRiskRank(a.evaluatedStatus || a.status, a.evaluatedScore);
+          const rankB = getRiskRank(b.evaluatedStatus || b.status, b.evaluatedScore);
+          if (rankA !== rankB) return rankA - rankB;
+          return (b.evaluatedScore || 0) - (a.evaluatedScore || 0);
+        });
+
+        setDbSessions(evaluated);
+
+        if (initialQuery) {
+          runInvestigation(initialQuery);
+        }
+      } catch (err: any) {
+        setError('Failed to load database session index.');
+      } finally {
+        setDbLoading(false);
+      }
+    };
+
+    loadInitialSessions();
+  }, [initialQuery]);
+
   const runInvestigation = async (query: string) => {
     if (!query.trim()) return;
     setLoading(true);
     setError(null);
+    setShowDbList(false);
 
     try {
-      // Fetch session from Supabase using ProdProvider (matches ID or username)
       const match = await provider.getSessionById(query.trim());
       
       if (match) {
@@ -59,12 +112,42 @@ function InvestigationContent() {
     }
   };
 
-  // Automatically search when page loads if URL has a search query
-  useEffect(() => {
-    if (initialQuery) {
-      runInvestigation(initialQuery);
+  const fetchAllDbSessions = async () => {
+    setDbLoading(true);
+    try {
+      const allSessions = await provider.getSessions();
+      const evaluated = allSessions.map((session) => {
+        const evalResult = detectionEngine.evaluateSession(session);
+        return {
+          ...session,
+          evaluatedScore: evalResult.overallScore,
+          evaluatedStatus: evalResult.status
+        };
+      });
+
+      const getRiskRank = (status: string, score: number = 0) => {
+        if (status === 'flagged' || status === 'high_anomaly' || score > 70) return 1;
+        if (status === 'suspicious' || (score > 30 && score <= 70)) return 2;
+        if (score > 0 && score <= 30) return 3;
+        return 4;
+      };
+
+      evaluated.sort((a, b) => {
+        const rankA = getRiskRank(a.evaluatedStatus || a.status, a.evaluatedScore);
+        const rankB = getRiskRank(b.evaluatedStatus || b.status, b.evaluatedScore);
+        if (rankA !== rankB) return rankA - rankB;
+        return (b.evaluatedScore || 0) - (a.evaluatedScore || 0);
+      });
+
+      setDbSessions(evaluated);
+      setShowDbList(true);
+      setSelectedSession(null);
+    } catch (err: any) {
+      setError('Failed to load database session index.');
+    } finally {
+      setDbLoading(false);
     }
-  }, [initialQuery]);
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,10 +170,22 @@ function InvestigationContent() {
     }
   };
 
+  // Filter sessions based on risk tier button clicked
+  const filteredSessions = dbSessions.filter((session) => {
+    const status = session.evaluatedStatus || session.status;
+    const score = session.evaluatedScore || 0;
+    
+    if (selectedRiskFilter === 'high') return status === 'flagged' || status === 'high_anomaly' || score > 70;
+    if (selectedRiskFilter === 'mid') return status === 'suspicious' || (score > 30 && score <= 70);
+    if (selectedRiskFilter === 'low') return score > 0 && score <= 30;
+    if (selectedRiskFilter === 'none') return score === 0 || status === 'normal';
+    return true; // 'all'
+  });
+
   return (
     <div className="max-w-6xl mx-auto space-y-8 py-10">
       {/* Header */}
-      <Card className="border-accentCyan/20">
+      <Card className="border-accentCyan/25">
         <div className="space-y-4">
           <div className="inline-flex">
             <Badge variant="neutral">
@@ -106,33 +201,126 @@ function InvestigationContent() {
         </div>
       </Card>
 
-      {/* Search Bar */}
+      {/* Search Bar & DB Explorer Trigger */}
       <Card>
-        <form onSubmit={handleSearchSubmit} className="flex flex-col md:flex-row gap-4 items-center">
-          <div className="relative flex-1 w-full">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by username (e.g. VelocityHack_99) or session ID..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-darkBg border border-cardBorder rounded-lg pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-accentCyan font-mono"
-            />
-          </div>
+        <div className="flex flex-col md:flex-row gap-4 items-center">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full flex gap-3">
+            <div className="relative flex-1">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search by username (e.g. VapeLiteEnjoyer) or session ID..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-darkBg border border-cardBorder rounded-lg pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-accentCyan font-mono"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-6 py-2.5 bg-accentCyan text-darkBg font-mono font-bold rounded-lg text-sm hover:bg-accentCyan/90 transition-colors flex items-center justify-center gap-2 shrink-0"
+            >
+              {loading ? 'Searching...' : 'Investigate'}
+            </button>
+          </form>
+
+          {/* Database Full List Toggle Button */}
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full md:w-auto px-6 py-2.5 bg-accentCyan text-darkBg font-mono font-bold rounded-lg text-sm hover:bg-accentCyan/90 transition-colors flex items-center justify-center gap-2 shrink-0"
+            onClick={fetchAllDbSessions}
+            disabled={dbLoading}
+            className="w-full md:w-auto px-4 py-2.5 bg-cardBorder text-cyan-400 border border-cyan-500/30 font-mono font-bold rounded-lg text-xs hover:bg-cardBorder/80 transition-colors flex items-center justify-center gap-2 shrink-0"
           >
-            {loading ? 'Searching...' : 'Investigate Session'}
+            <Database className="w-4 h-4" />
+            {dbLoading ? 'Loading DB...' : 'View Full Database List'}
           </button>
-        </form>
+        </div>
+
         {error && (
           <div className="mt-4 p-3 bg-dangerRed/10 border border-dangerRed/30 rounded-lg text-dangerRed text-xs font-mono">
             {error}
           </div>
         )}
       </Card>
+
+      {/* Full Database Records View Panel with Risk Category Filters */}
+      {showDbList && (
+        <Card className="border-cyan-500/40 bg-darkBg/95 space-y-4 animate-in fade-in duration-200">
+          <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-gray-800 pb-3 gap-3">
+            <div className="flex items-center gap-2 text-cyan-400 font-mono text-xs font-bold">
+              <Database className="w-4 h-4" />
+              <span>SUPABASE TELEMETRY INDEX ({filteredSessions.length} / {dbSessions.length} records)</span>
+            </div>
+            
+            {/* Filter Buttons */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-mono text-gray-400 flex items-center gap-1 mr-1">
+                <Filter className="w-3 h-3" /> Filter:
+              </span>
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'high', label: 'High Risk' },
+                { id: 'mid', label: 'Mid Risk' },
+                { id: 'low', label: 'Low Risk' },
+                { id: 'none', label: 'No Risk' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setSelectedRiskFilter(tab.id as any)}
+                  className={`px-2.5 py-1 rounded text-[11px] font-mono font-bold transition-colors ${
+                    selectedRiskFilter === tab.id 
+                      ? 'bg-accentCyan text-darkBg' 
+                      : 'bg-darkBg text-gray-400 border border-cardBorder hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+
+              <button 
+                onClick={() => setShowDbList(false)}
+                className="text-xs font-mono text-gray-400 hover:text-white ml-3"
+              >
+                Minimize [–]
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-2">
+            {filteredSessions.length === 0 ? (
+              <div className="col-span-2 py-8 text-center text-gray-500 font-mono text-xs">
+                No sessions found matching this risk filter.
+              </div>
+            ) : (
+              filteredSessions.map((session, idx) => (
+                <div 
+                  key={idx} 
+                  onClick={() => {
+                    setSearchQuery(session.username);
+                    runInvestigation(session.username);
+                  }}
+                  className="bg-darkBg/80 border border-cardBorder hover:border-accentCyan p-3 rounded-lg cursor-pointer transition-all space-y-2 group"
+                >
+                  <div className="flex items-center justify-between font-mono">
+                    <span className="text-white font-bold text-sm group-hover:text-accentCyan transition-colors">
+                      {session.username}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-gray-400 font-mono">Score: <strong className="text-white">{session.evaluatedScore ?? 'N/A'}</strong></span>
+                      <Badge variant={session.evaluatedStatus === 'flagged' || session.evaluatedStatus === 'high_anomaly' ? 'danger' : session.evaluatedStatus === 'suspicious' ? 'warning' : 'safe'}>
+                        {(session.evaluatedStatus || session.status).toUpperCase()}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="text-[11px] font-mono text-gray-400 flex justify-between">
+                    <span>Session: {session.sessionId}</span>
+                    <span className="text-cyan-400 group-hover:underline">Inspect Record →</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+      )}
 
       {/* Investigation Results */}
       {selectedSession && (
