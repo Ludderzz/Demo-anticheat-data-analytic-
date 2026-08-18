@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap, Globe2, Gavel } from 'lucide-react';
+import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap, Globe2, Gavel, Cpu, Database, Info } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ProdProvider } from '@/engine/providers/prodProvider';
@@ -15,6 +15,9 @@ export default function DashboardPage() {
   // Hypixel stats state matching exact API keys
   const [hypixelCounts, setHypixelCounts] = useState<any>(null);
   const [punishmentStats, setPunishmentStats] = useState<any>(null);
+
+  // Toggle state to visually demonstrate demo vs live mode documentation
+  const [isLiveMode, setIsLiveMode] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -49,13 +52,56 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto py-20 text-center font-mono text-gray-400">
-        Establishing secure stream to telemetry database...
+        Connecting to telemetry stream...
       </div>
     );
   }
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 py-10">
+      
+      {/* ARCHITECTURE & MODE DOCUMENTATION BANNER */}
+      <Card className="border-accentCyan/40 bg-darkBg/90 p-6 space-y-4">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-gray-800 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-accentCyan/10 rounded-lg text-accentCyan">
+              <Info className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-white font-mono font-bold text-sm">RUNTIME MODE & ARCHITECTURE</h2>
+              <p className="text-xs text-gray-400 font-mono">Current Engine State: <span className={isLiveMode ? "text-safeGreen font-bold" : "text-warningYellow font-bold"}>{isLiveMode ? "LIVE BACKEND" : "DEMO SANDBOX"}</span></p>
+            </div>
+          </div>
+          
+          {/* Interactive Toggle for Reviewers */}
+
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
+          {/* Demo Mode Details */}
+          <div className="bg-darkBg/60 border border-cardBorder p-4 rounded-lg space-y-2">
+            <div className="text-warningYellow font-bold flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-warningYellow animate-pulse" />
+              DEMO MODE (CURRENT)
+            </div>
+            <p className="text-gray-400 leading-relaxed text-[11px]">
+              Right now, this view pulls mock data via <code className="text-cyan-400">DemoProvider</code>. It generates sample movement packets, reach flags, and spikes so you can click around, test filters, and check out the UI without needing a live Minecraft server hooked up.
+            </p>
+          </div>
+
+          {/* Production / Live Mode Details */}
+          <div className="bg-darkBg/60 border border-cardBorder p-4 rounded-lg space-y-2">
+            <div className="text-safeGreen font-bold flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5" />
+              LIVE SERVER MODE (PRODUCTION)
+            </div>
+            <p className="text-gray-400 leading-relaxed text-[11px]">
+              When hooked up to a live Paper/Spigot server, the app switches to <code className="text-cyan-400">ProdProvider</code>. It grabs raw data straight from Netty network channels (`ChannelDuplexHandler`), buffers stats into Redis, and saves flagged anomalies over to PostgreSQL in real time.
+            </p>
+          </div>
+        </div>
+      </Card>
+
       {/* Hypixel Public Network Live Bar & Granular Stats */}
       {hypixelCounts && (
         <Card className="border-cyan-500/20 bg-darkBg/60 backdrop-blur-sm p-5 space-y-4">
