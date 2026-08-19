@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap, Globe2, Gavel, Cpu, Database, Info, Target, Sparkles } from 'lucide-react';
+import { ShieldAlert, Users, Activity, Terminal, ArrowRight, ShieldCheck, Zap, Globe2, Gavel, Database, Info, Target, Sparkles, X, ExternalLink } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ProdProvider } from '@/engine/providers/prodProvider';
@@ -18,6 +18,9 @@ export default function DashboardPage() {
 
   // Toggle state to visually demonstrate demo vs live mode documentation
   const [isLiveMode, setIsLiveMode] = useState(false);
+
+  // Portfolio Modal State
+  const [showPortfolioModal, setShowPortfolioModal] = useState(true);
 
   useEffect(() => {
     async function loadData() {
@@ -58,8 +61,45 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 py-10">
+    <div className="max-w-6xl mx-auto space-y-8 py-10 relative">
       
+      {/* PORTFOLIO POPUP MODAL */}
+      {showPortfolioModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-darkBg border border-accentCyan/40 rounded-xl p-6 max-w-md w-full space-y-4 shadow-2xl relative">
+            <button 
+              onClick={() => setShowPortfolioModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-accentCyan/10 rounded-lg text-accentCyan">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-white font-mono font-bold text-base">Portfolio Preview</h3>
+                <p className="text-xs text-gray-400 font-mono">Project Argus Showcase</p>
+              </div>
+            </div>
+            <div className="bg-darkBg/60 border border-cardBorder p-4 rounded-lg font-mono text-xs text-gray-300 leading-relaxed">
+              Explore my complete web development portfolio, case studies, and live production software deployments.
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <a
+                href="https://ludderzportfolio.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setShowPortfolioModal(false)}
+                className="px-4 py-2 bg-accentCyan text-darkBg font-mono font-bold rounded-lg text-xs hover:bg-accentCyan/90 transition-colors inline-flex items-center gap-1.5"
+              >
+                View Portfolio Here <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* WHY I BUILT THIS SECTION */}
       <Card className="border-cyan-500/30 bg-darkBg/90 p-6 space-y-4 relative overflow-hidden">
         <div className="absolute right-0 bottom-0 translate-x-6 translate-y-6 w-48 h-48 bg-cyan-500/5 rounded-full blur-2xl pointer-events-none" />
@@ -118,9 +158,6 @@ export default function DashboardPage() {
               <p className="text-xs text-gray-400 font-mono">Current Engine State: <span className={isLiveMode ? "text-safeGreen font-bold" : "text-warningYellow font-bold"}>{isLiveMode ? "LIVE BACKEND" : "HYPIXEL DEMO SANDBOX"}</span></p>
             </div>
           </div>
-          
-          {/* Interactive Toggle for Reviewers */}
-
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
